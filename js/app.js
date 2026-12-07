@@ -632,10 +632,10 @@ export function combatCalculator() {
             const n = readInteger();
             if (n > 1000)
               throw new Error("Unexpectedly huge array size.");
-            if (stack.length)
+            if (n > 0)
             {
               //console.log(n)
-              const hasNonDefaultHealth = readInteger() !== 0;
+              const healthConstant = readInteger();
               const fortifyConstant = isDefender ? readInteger() : undefined;
 
               for (let i = 0; i < n; ++i) {
@@ -646,7 +646,7 @@ export function combatCalculator() {
                 const freePromos = buildFreePromotions(unit);
                 stack.push({
                   ...unit,
-                  hp: hasNonDefaultHealth ? readInteger() : 100,
+                  hp: healthConstant < 127 ? healthConstant : readInteger(),
                   promotions: freePromos.concat(readIdStringList("promotions").map(id => PROMOTIONS.find(p => p.id === id))),
                   _freePromoIds: new Set(freePromos.map(p => p.id)),
                   fortificationBonus: isDefender ? fortifyConstant < 127 ? fortifyConstant : readInteger() : 0,
@@ -731,18 +731,19 @@ export function combatCalculator() {
       function writeStack(stack, isDefender) {
         writeInteger(stack.length);
 
-        if (stack.length)
+        if (stack.length > 0)
         {
-          const hasNonDefaultHealth = stack.some(entry => entry.hp !== 100);
+          const hasConstantHealth = stack.every(entry => entry.hp === stack[0].hp);
+          writeInteger(hasConstantHealth ? stack[0].hp : 127);
+
           const hasConstantFortify = isDefender && stack.every(entry => entry.fortificationBonus === stack[0].fortificationBonus);
-          writeInteger(hasNonDefaultHealth ? 1 : 0);
           if (isDefender) {
             writeInteger(hasConstantFortify ? stack[0].fortificationBonus : 127); // 127, marker for varying fortify
           }
 
           for (const unit of stack) {
             writeIdString("units", unit.id);
-            if (hasNonDefaultHealth) {
+            if (!hasConstantHealth) {
               writeInteger(unit.hp);
             }
             const freePromos = buildFreePromotions(unit).map(i => i.id);
