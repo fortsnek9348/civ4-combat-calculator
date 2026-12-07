@@ -132,11 +132,12 @@ export function combatCalculator() {
     results: null,
 
     // Add unit to stack by id
-    addAttackerById(id) {
+    addAttackerById(id, isPrepend = false) {
       const unit = UNITS.find(u => u.id === id);
       if (!unit) return;
       const freePromos = buildFreePromotions(unit);
-      this.attackerStack.push({
+
+      const entry = {
         ...unit,
         hp: COMBAT_GLOBALS.maxHP,
         promotions: freePromos,
@@ -146,15 +147,23 @@ export function combatCalculator() {
         editingStrength: false,
         editingHP: false,
         instanceId: Date.now() + Math.random(),
-      });
+      };
+
+      if (isPrepend) {
+        this.attackerStack.unshift(entry);
+      } else {
+        this.attackerStack.push(entry);
+      }
+
       this.autoSimulate();
     },
 
-    addDefenderById(id) {
+    addDefenderById(id, isPrepend = false) {
       const unit = UNITS.find(u => u.id === id);
       if (!unit) return;
       const freePromos = buildFreePromotions(unit);
-      this.defenderStack.push({
+
+      const entry = {
         ...unit,
         hp: COMBAT_GLOBALS.maxHP,
         promotions: freePromos,
@@ -165,7 +174,14 @@ export function combatCalculator() {
         editingStrength: false,
         editingHP: false,
         instanceId: Date.now() + Math.random(),
-      });
+      };
+
+      if (isPrepend) {
+        this.defenderStack.unshift(entry);
+      } else {
+        this.defenderStack.push(entry);
+      }
+
       this.autoSimulate();
     },
 

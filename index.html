@@ -651,7 +651,7 @@
           <div style="border-bottom: 1px solid rgba(139,26,14,0.18);">
             <div class="grid overflow-y-auto scroll-thin" style="grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); max-height: 210px; padding: 6px;">
               <template x-for="unit in availableAttackerUnits" :key="unit.id">
-                <button @click="addAttackerById(unit.id)"
+                <button @click="addAttackerById(unit.id, $event.ctrlKey)"
                         @mouseenter="showTooltip(unit, $event)"
                         @mousemove="moveTooltip($event)"
                         @mouseleave="hideTooltip()"
@@ -1056,7 +1056,7 @@
           <div style="border-bottom: 1px solid rgba(26,58,139,0.18);">
             <div class="grid overflow-y-auto scroll-thin" style="grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); max-height: 210px; padding: 6px;">
               <template x-for="unit in availableUnits" :key="unit.id">
-                <button @click="addDefenderById(unit.id)"
+                <button @click="addDefenderById(unit.id, $event.ctrlKey)"
                         @mouseenter="showTooltip(unit, $event)"
                         @mousemove="moveTooltip($event)"
                         @mouseleave="hideTooltip()"
