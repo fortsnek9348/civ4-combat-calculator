@@ -567,7 +567,7 @@ export function combatCalculator() {
     },
     _loadUrlState() {
       const url = new URL(window.location.href);
-      const stateStr = url.searchParams.get('state');
+      const stateStr = url.searchParams.get('s');
       if (stateStr.length > 0) {
         var stateBlob;
         try {
@@ -766,7 +766,7 @@ export function combatCalculator() {
       //window.history.replaceState(null, null, url);
       compress(new Uint8Array(blob)).then(blob => {
         //console.log(blob);
-        url.searchParams.set('state', new Uint8Array(blob).toBase64({ alphabet: "base64url", omitPadding: true }));
+        url.searchParams.set('s', new Uint8Array(blob).toBase64({ alphabet: "base64url", omitPadding: true }));
         window.history.replaceState(null, null, url);
       });
       
