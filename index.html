@@ -701,9 +701,9 @@
                              style="width:18px; height:20px; color:#6b4c2a; background: rgba(245,236,202,0.9); border-color: rgba(139,105,20,0.3);">
                     </template>
                     <button @click="decrementCount(attackerStack, idx)"
-                            :disabled="unit.count <= 1"
+                            :disabled="unit.count <= 0"
                             class="count-arrow-btn cursor-pointer"
-                            :class="unit.count <= 1 ? 'disabled' : ''">
+                            :class="unit.count <= 0 ? 'disabled' : ''">
                       <i class="ph-fill ph-triangle" style="font-size:0.75rem; transform:rotate(180deg); position:relative; top:1px;"></i>
                     </button>
                   </div>

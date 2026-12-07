@@ -212,14 +212,14 @@ export function combatCalculator() {
       this.autoSimulate();
     },
     decrementCount(stack, idx) {
-      if (stack[idx].count > 1) {
+      if (stack[idx].count > 0) {
         stack[idx].count--;
         this.autoSimulate();
       }
     },
     setCount(stack, idx, value) {
       const n = parseInt(value, 10);
-      stack[idx].count = (isNaN(n) || n < 1) ? 1 : n;
+      stack[idx].count = (isNaN(n) || n < 0) ? 0 : n;
       stack[idx].editingCount = false;
       this.autoSimulate();
     },
@@ -280,10 +280,10 @@ export function combatCalculator() {
 
     // Total unit counts (expanded by count)
     get totalAttackerCount() {
-      return this.attackerStack.reduce((s, u) => s + (u.count || 1), 0);
+      return this.attackerStack.reduce((s, u) => s + u.count, 0);
     },
     get totalDefenderCount() {
-      return this.defenderStack.reduce((s, u) => s + (u.count || 1), 0);
+      return this.defenderStack.reduce((s, u) => s + u.count, 0);
     },
 
     // Toggle promotion on a unit
@@ -499,7 +499,7 @@ export function combatCalculator() {
         const expanded = [];
         const mapping = [];
         for (let i = 0; i < stack.length; i++) {
-          const count = stack[i].count || 1;
+          const count = stack[i].count;
           for (let c = 0; c < count; c++) {
             expanded.push(stack[i]);
             mapping.push(i);
@@ -907,7 +907,7 @@ export function combatCalculator() {
       const remaining = stack.reduce((s, u, i) => {
         return s + rates[i].reduce((s2, r) => s2 + u.strength * r.avgHP / 100, 0);
       }, 0);
-      const total = stack.reduce((s, u) => s + u.strength * (u.count || 1), 0);
+      const total = stack.reduce((s, u) => s + u.strength * u.count, 0);
       return remaining.toFixed(1) + ' / ' + total;
     },
     avgHammersDestroyed(stack, side) {
