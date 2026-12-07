@@ -627,12 +627,13 @@ export function combatCalculator() {
           const cityCulture = readIdString("cityCulture");
           const attackPenalty = readIdString("attackPenalty");
           
-          function readStack() {
+          function readStack(isDefender) {
             var stack = [];
             const n = readInteger();
             if (n > 1000)
               throw new Error("Unexpectedly huge array size.");
             //console.log(n)
+            const hasNonDefaultHealth = readInteger() !== 0;
             for (let i = 0; i < n; ++i) {
               const id = readIdString("units");
               const unit = UNITS.find(u => u.id === id);
@@ -641,10 +642,10 @@ export function combatCalculator() {
               const freePromos = buildFreePromotions(unit);
               stack.push({
                 ...unit,
-                hp: readInteger(),
+                hp: hasNonDefaultHealth ? readInteger() : 100,
                 promotions: freePromos.concat(readIdStringList("promotions").map(id => PROMOTIONS.find(p => p.id === id))),
                 _freePromoIds: new Set(freePromos.map(p => p.id)),
-                fortificationBonus: readInteger(),
+                fortificationBonus: isDefender ? readInteger() : 0,
                 count: readInteger(),
                 editingCount: false,
                 editingStrength: false,
@@ -655,8 +656,8 @@ export function combatCalculator() {
             return stack;
           }
           
-          const attackerStack = readStack();
-          const defenderStack = readStack();
+          const attackerStack = readStack(false);
+          const defenderStack = readStack(true);
           
           if (offset != blob.length)
             throw new Error("Unread bytes at end of blob.");
@@ -695,7 +696,7 @@ export function combatCalculator() {
       
       // Preload strings for compact state representation. Basically, a compression dictionary.
       var stringTables = {};
-      writeInteger(kStateSerialisationVersion)
+      writeInteger(kStateSerialisationVersion);
       for (const [type, L] of Object.entries(kStateSerialisationStringLists)) {
         stringTables[type] = {};
         for (const [i, s] of L.entries()) {
@@ -722,22 +723,29 @@ export function combatCalculator() {
       writeIdString("cityCulture", this.cityCulture);
       writeIdString("attackPenalty", this.attackPenalty);
       
-      function writeStack(stack) {
+      function writeStack(stack, isDefender) {
         writeInteger(stack.length);
+
+        const hasNonDefaultHealth = stack.some(entry => entry.hp !== 100);
+        writeInteger(hasNonDefaultHealth ? 1 : 0);
+
         for (const unit of stack) {
           writeIdString("units", unit.id);
-          writeInteger(unit.hp);
+          if (hasNonDefaultHealth) {
+            writeInteger(unit.hp);
+          }
           const freePromos = buildFreePromotions(unit).map(i => i.id);
           writeIdStringList("promotions", unit.promotions.map(i => i.id).filter(id => !freePromos.includes(id)));
-          writeInteger(unit.fortificationBonus);
+          if (isDefender)
+            writeInteger(unit.fortificationBonus);
           writeInteger(unit.count);
         }
       }
       
-      writeStack(this.attackerStack);
-      writeStack(this.defenderStack);
+      writeStack(this.attackerStack, false);
+      writeStack(this.defenderStack, true);
       
-      //console.log("Update: " + blob)
+      //console.log(blob)
       
       const url = new URL(window.location.href);
       //url.searchParams.set('state', new Uint8Array(blob).toBase64());
