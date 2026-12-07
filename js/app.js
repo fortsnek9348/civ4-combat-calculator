@@ -632,26 +632,31 @@ export function combatCalculator() {
             const n = readInteger();
             if (n > 1000)
               throw new Error("Unexpectedly huge array size.");
-            //console.log(n)
-            const hasNonDefaultHealth = readInteger() !== 0;
-            for (let i = 0; i < n; ++i) {
-              const id = readIdString("units");
-              const unit = UNITS.find(u => u.id === id);
-              if (unit === undefined)
-                throw new Error("Unrecognised unit id.");
-              const freePromos = buildFreePromotions(unit);
-              stack.push({
-                ...unit,
-                hp: hasNonDefaultHealth ? readInteger() : 100,
-                promotions: freePromos.concat(readIdStringList("promotions").map(id => PROMOTIONS.find(p => p.id === id))),
-                _freePromoIds: new Set(freePromos.map(p => p.id)),
-                fortificationBonus: isDefender ? readInteger() : 0,
-                count: readInteger(),
-                editingCount: false,
-                editingStrength: false,
-                editingHP: false,
-                instanceId: Date.now() + Math.random(),
-              });
+            if (stack.length)
+            {
+              //console.log(n)
+              const hasNonDefaultHealth = readInteger() !== 0;
+              const fortifyConstant = isDefender ? readInteger() : undefined;
+
+              for (let i = 0; i < n; ++i) {
+                const id = readIdString("units");
+                const unit = UNITS.find(u => u.id === id);
+                if (unit === undefined)
+                  throw new Error("Unrecognised unit id.");
+                const freePromos = buildFreePromotions(unit);
+                stack.push({
+                  ...unit,
+                  hp: hasNonDefaultHealth ? readInteger() : 100,
+                  promotions: freePromos.concat(readIdStringList("promotions").map(id => PROMOTIONS.find(p => p.id === id))),
+                  _freePromoIds: new Set(freePromos.map(p => p.id)),
+                  fortificationBonus: isDefender ? fortifyConstant < 127 ? fortifyConstant : readInteger() : 0,
+                  count: readInteger(),
+                  editingCount: false,
+                  editingStrength: false,
+                  editingHP: false,
+                  instanceId: Date.now() + Math.random(),
+                });
+              }
             }
             return stack;
           }
@@ -726,19 +731,27 @@ export function combatCalculator() {
       function writeStack(stack, isDefender) {
         writeInteger(stack.length);
 
-        const hasNonDefaultHealth = stack.some(entry => entry.hp !== 100);
-        writeInteger(hasNonDefaultHealth ? 1 : 0);
-
-        for (const unit of stack) {
-          writeIdString("units", unit.id);
-          if (hasNonDefaultHealth) {
-            writeInteger(unit.hp);
+        if (stack.length)
+        {
+          const hasNonDefaultHealth = stack.some(entry => entry.hp !== 100);
+          const hasConstantFortify = isDefender && stack.every(entry => entry.fortificationBonus === stack[0].fortificationBonus);
+          writeInteger(hasNonDefaultHealth ? 1 : 0);
+          if (isDefender) {
+            writeInteger(hasConstantFortify ? stack[0].fortificationBonus : 127); // 127, marker for varying fortify
           }
-          const freePromos = buildFreePromotions(unit).map(i => i.id);
-          writeIdStringList("promotions", unit.promotions.map(i => i.id).filter(id => !freePromos.includes(id)));
-          if (isDefender)
-            writeInteger(unit.fortificationBonus);
-          writeInteger(unit.count);
+
+          for (const unit of stack) {
+            writeIdString("units", unit.id);
+            if (hasNonDefaultHealth) {
+              writeInteger(unit.hp);
+            }
+            const freePromos = buildFreePromotions(unit).map(i => i.id);
+            writeIdStringList("promotions", unit.promotions.map(i => i.id).filter(id => !freePromos.includes(id)));
+            if (isDefender && !hasConstantFortify) {
+              writeInteger(unit.fortificationBonus);
+            }
+            writeInteger(unit.count);
+          }
         }
       }
       
