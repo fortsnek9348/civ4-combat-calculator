@@ -45,10 +45,11 @@ const kStateSerialisationVersion = 1;
 const kStateSerialisationStringLists = {
   attackMode: ["none", "stack", "ordered"],
   combatType: ["none", "land", "city", "sea"],
-  terrain: Object.keys(TERRAIN_BONUSES),
-  seaTerrain: Object.keys(SEA_TERRAIN_BONUSES),
-  cityBuildings: Object.keys(CITY_BUILDING_BONUSES),
-  cityCulture: Object.keys(CITY_CULTURE_BONUSES),
+  // getOwnPropertyNames should have a standard ordering since ES2015.
+  terrain: Object.getOwnPropertyNames(TERRAIN_BONUSES),
+  seaTerrain: Object.getOwnPropertyNames(SEA_TERRAIN_BONUSES),
+  cityBuildings: Object.getOwnPropertyNames(CITY_BUILDING_BONUSES),
+  cityCulture: Object.getOwnPropertyNames(CITY_CULTURE_BONUSES),
   attackPenalty: kAttackPenaltyOptions.map(x => x.id),
   units: UNITS.map(x => x.id),
   promotions: PROMOTIONS.map(x => x.id),
