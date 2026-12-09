@@ -83,6 +83,10 @@ export function combatCalculator() {
     cityCulture: 'none',
     attackPenalty: 'none',
     attackPenaltyOptions: kAttackPenaltyOptions,
+
+    // fortsnek: Remember previous context when swapping stacks.
+    attackCombatType: 'land',
+    attackTerrain: 'flat',
   
     // fortsnek: Descriptive title
     initialTitle: document.title,
@@ -143,6 +147,7 @@ export function combatCalculator() {
         hp: COMBAT_GLOBALS.maxHP,
         promotions: freePromos,
         _freePromoIds: new Set(freePromos.map(p => p.id)),
+        fortificationBonus: 0, // fortsnek: Always have this member to simplify code.
         count: 1,
         editingCount: false,
         editingStrength: false,
@@ -189,6 +194,19 @@ export function combatCalculator() {
     // Keep legacy methods for backward-compat
     addAttacker() { this.addAttackerById(this.selectedAttackerUnit); },
     addDefender() { this.addDefenderById(this.selectedDefenderUnit); },
+
+    // fortsnek: Swap stacks
+    swapStacks() {
+      const oldAttackers = this.attackerStack;
+      const oldDefenders = this.defenderStack;
+      const allowedAttackers = this.availableAttackerUnits.map(u => u.id);
+      this.attackerStack = oldDefenders.filter(entry => allowedAttackers.includes(entry.id));
+      this.defenderStack = oldAttackers;
+      // Swap out context.
+      [this.combatType, this.attackCombatType] = [this.attackCombatType, this.combatType];
+      [this.terrain, this.attackTerrain] = [this.attackTerrain, this.terrain];
+      this.autoSimulate();
+    },
 
     // Switch combat type and remove incompatible units from both stacks
     setCombatType(type) {
@@ -623,12 +641,14 @@ export function combatCalculator() {
           const attackMode = readIdString("attackMode");
           const combatType = readIdString("combatType");
           const terrain = readIdString("terrain");
+          const attackCombatType = readIdString("combatType");
+          const attackTerrain = readIdString("terrain");
           const seaTerrain = readIdString("seaTerrain");
           const cityBuildings = readIdString("cityBuildings");
           const cityCulture = readIdString("cityCulture");
           const attackPenalty = readIdString("attackPenalty");
           
-          function readStack(isDefender) {
+          function readStack() {
             var stack = [];
             const n = readInteger();
             if (n > 1000)
@@ -637,7 +657,7 @@ export function combatCalculator() {
             {
               //console.log(n)
               const healthConstant = readInteger();
-              const fortifyConstant = isDefender ? readInteger() : undefined;
+              const fortifyConstant = readInteger();
 
               for (let i = 0; i < n; ++i) {
                 const id = readIdString("units");
@@ -650,7 +670,7 @@ export function combatCalculator() {
                   hp: healthConstant < 127 ? healthConstant : readInteger(),
                   promotions: freePromos.concat(readIdStringList("promotions").map(id => PROMOTIONS.find(p => p.id === id))),
                   _freePromoIds: new Set(freePromos.map(p => p.id)),
-                  fortificationBonus: isDefender ? fortifyConstant < 127 ? fortifyConstant : readInteger() : 0,
+                  fortificationBonus: fortifyConstant < 127 ? fortifyConstant : readInteger(),
                   count: readInteger(),
                   editingCount: false,
                   editingStrength: false,
@@ -662,8 +682,8 @@ export function combatCalculator() {
             return stack;
           }
           
-          const attackerStack = readStack(false);
-          const defenderStack = readStack(true);
+          const attackerStack = readStack();
+          const defenderStack = readStack();
           
           if (offset != blob.length)
             throw new Error("Unread bytes at end of blob.");
@@ -671,6 +691,8 @@ export function combatCalculator() {
           this.attackMode = attackMode;
           this.combatType = combatType;
           this.terrain = terrain;
+          this.attackCombatType = attackCombatType;
+          this.attackTerrain = attackTerrain;
           this.seaTerrain = seaTerrain;
           this.cityBuildings = cityBuildings;
           this.cityCulture = cityCulture;
@@ -724,12 +746,14 @@ export function combatCalculator() {
       writeIdString("attackMode", this.attackMode);
       writeIdString("combatType", this.combatType);
       writeIdString("terrain", this.terrain);
+      writeIdString("combatType", this.attackCombatType);
+      writeIdString("terrain", this.attackTerrain);
       writeIdString("seaTerrain", this.seaTerrain);
       writeIdString("cityBuildings", this.cityBuildings);
       writeIdString("cityCulture", this.cityCulture);
       writeIdString("attackPenalty", this.attackPenalty);
       
-      function writeStack(stack, isDefender) {
+      function writeStack(stack) {
         writeInteger(stack.length);
 
         if (stack.length > 0)
@@ -737,10 +761,8 @@ export function combatCalculator() {
           const hasConstantHealth = stack.every(entry => entry.hp === stack[0].hp);
           writeInteger(hasConstantHealth ? stack[0].hp : 127);
 
-          const hasConstantFortify = isDefender && stack.every(entry => entry.fortificationBonus === stack[0].fortificationBonus);
-          if (isDefender) {
-            writeInteger(hasConstantFortify ? stack[0].fortificationBonus : 127); // 127, marker for varying fortify
-          }
+          const hasConstantFortify = stack.every(entry => entry.fortificationBonus === stack[0].fortificationBonus);
+          writeInteger(hasConstantFortify ? stack[0].fortificationBonus : 127); // 127, marker for varying fortify
 
           for (const unit of stack) {
             writeIdString("units", unit.id);
@@ -749,7 +771,7 @@ export function combatCalculator() {
             }
             const freePromos = buildFreePromotions(unit).map(i => i.id);
             writeIdStringList("promotions", unit.promotions.map(i => i.id).filter(id => !freePromos.includes(id)));
-            if (isDefender && !hasConstantFortify) {
+            if (!hasConstantFortify) {
               writeInteger(unit.fortificationBonus);
             }
             writeInteger(unit.count);
@@ -757,8 +779,8 @@ export function combatCalculator() {
         }
       }
       
-      writeStack(this.attackerStack, false);
-      writeStack(this.defenderStack, true);
+      writeStack(this.attackerStack);
+      writeStack(this.defenderStack);
       
       //console.log(blob)
       
@@ -766,7 +788,7 @@ export function combatCalculator() {
       //url.searchParams.set('state', new Uint8Array(blob).toBase64());
       //window.history.replaceState(null, null, url);
       compress(new Uint8Array(blob)).then(blob => {
-        //console.log(blob);
+        //console.log(new Uint8Array(blob));
         url.searchParams.set('s', new Uint8Array(blob).toBase64({ alphabet: "base64url", omitPadding: true }));
         window.history.replaceState(null, null, url);
       });
