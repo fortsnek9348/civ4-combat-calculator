@@ -203,6 +203,13 @@ export function combatCalculator() {
       this.attackerStack = oldDefenders.filter(entry => allowedAttackers.includes(entry.id));
       this.defenderStack = oldAttackers;
       // Swap out context.
+      // But don't swap between sea/land.
+      if (this.combatType === 'sea') {
+        this.attackCombatType = 'sea';
+      }
+      if (this.attackCombatType === 'sea') {
+        this.attackCombatType = this.combatType;
+      }
       [this.combatType, this.attackCombatType] = [this.attackCombatType, this.combatType];
       [this.terrain, this.attackTerrain] = [this.attackTerrain, this.terrain];
       this.autoSimulate();
