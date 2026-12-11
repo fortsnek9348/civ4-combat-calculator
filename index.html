@@ -851,9 +851,9 @@
                 <span x-text="results ? results.numRuns.toLocaleString() + ' simulations' : ''"></span>
                 <span x-show="isSimulating" class="sim-running-dot"></span>
               </span>
-              <span x-show="!results && (attackerStack.length === 0 || defenderStack.length === 0)"
+              <span x-show="!results && !hasUnitsOnBothSides()"
                     class="italic">Add units to both sides</span>
-              <span x-show="!results && attackerStack.length > 0 && defenderStack.length > 0"
+              <span x-show="!results && hasUnitsOnBothSides()"
                     class="inline-flex items-center gap-1.5 italic">Simulating... <span class="sim-running-dot"></span></span>
             </div>
 
@@ -884,8 +884,8 @@
             <div x-show="!results" class="flex flex-col items-center justify-center h-full gap-3 py-8">
               <i class="ph-bold ph-sword opacity-20" style="font-size:2.5rem; color:#c8a020;"></i>
               <span class="text-xs italic text-center" style="color:#6b4c2a;">
-                <span x-show="attackerStack.length === 0 || defenderStack.length === 0">Add units to both sides</span>
-                <span x-show="attackerStack.length > 0 && defenderStack.length > 0 && simMode === 'manual'">Press Simulate to run</span>
+                <span x-show="!hasUnitsOnBothSides()">Add units to both sides</span>
+                <span x-show="hasUnitsOnBothSides() && simMode === 'manual'">Press Simulate to run</span>
               </span>
             </div>
 

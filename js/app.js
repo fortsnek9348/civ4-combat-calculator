@@ -807,12 +807,16 @@ export function combatCalculator() {
       ;
     },
 
+    hasUnitsOnBothSides() {
+        return this.attackerStack.reduce((x, entry) => x + entry.count, 0) > 0 && this.defenderStack.reduce((x, entry) => x + entry.count, 0) > 0;
+    },
+
     // Auto-simulate on every change
     autoSimulate() {
       // fortsnek: Store state in URL
       this._updateUrlState();
     
-      if (this.attackerStack.length === 0 || this.defenderStack.length === 0) {
+      if (!this.hasUnitsOnBothSides()) {
         this._cancelSimulation();
         this.results = null;
         return;
